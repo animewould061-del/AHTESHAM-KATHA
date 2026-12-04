@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ASUR // Endgame Protocol</title>
+<style>
+  :root {
+    --bg: #080a0f;
+    --panel: #111622;
+    --panel-2: #171e2e;
+    --accent: #e11d48;
+    --accent-soft: rgba(225, 29, 72, 0.16);
+    --gold: #f59e0b;
+    --text: #f3f4f6;
+    --muted: #9ca3af;
+    --light-sq: #d8dee9;
+    --dark-sq: #4c566a;
+    --wa-bg: #0b141a;
+    --wa-header: #202c33;
+    --wa-in: #202c33;
+    --wa-out: #005c4b;
+    --wa-green: #00a884;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #171321 0%, var(--bg) 65%);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 18px 12px 40px;
+  }
+
+  .header {
+    width: 100%;
+    max-width: 780px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+    padding: 14px 18px;
+    margin-bottom: 16px;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .brand h1 {
+    font-size: 1.25rem;
+    letter-spacing: 2px;
+    color: #fff;
+  }
+
+  .brand h1 span {
+    color: var(--accent);
+  }
+
+  .brand p {
+    font-size: 0.8rem;
+    color: var(--muted);
+    margin-top: 2px;
+  }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 6px 10px;
+    border-radius: 999px;
+    background: var(--accent-soft);
+    color: #fda4af;
+    border: 1px solid rgba(225, 29, 72, 0.35);
+  }
+
+  .badge.unlocked {
+    background: rgba(0, 168, 132, 0.16);
+    color: #6ee7b7;
+    border-color: rgba(0, 168, 132, 0.4);
+  }
+
+  .game-wrap {
+    width: 100%;
+    max-width: 780px;
+    display: grid;
+    grid-template-columns: 1fr 260px;
+    gap: 16px;
+  }
+
+  @media (max-width: 680px) {
+    .game-wrap {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .board-card {
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  .status-bar {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 10px;
+    font-size: 0.9rem;
+  }
+
+  .turn-pill {
+    background: var(--panel-2);
+    padding: 5px 12px;
+    border-radius: 8px;
+    border: 1px solid rgba(255,255,255,0.07);
+  }
+
+  .board {
+    width: 100%;
+    max-width: 440px;
+    aspect-ratio: 1 / 1;
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    grid-template-rows: repeat(8, 1fr);
+    border-radius: 10px;
+    overflow: hidden;
+    border: 2px solid #2e3440;
+    user-select: none;
+  }
+
+  .sq {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: clamp(1.5rem, 5.5vw, 2.5rem);
+    cursor: pointer;
+    position: relative;
+  }
+
+  .sq.light {
+    background: var(--light-sq);
+    color: #111827;
+  }
+
+  .sq.dark {
+    background: var(--dark-sq);
+    color: #f9fafb;
+  }
+
+  .sq.selected {
+    outline: 3px solid var(--accent);
+    outline-offset: -3px;
+  }
+
+  .sq.valid::after {
+    content: "";
+    width: 28%;
+    height: 28%;
+    border-radius: 50%;
+    background: rgba(225, 29, 72, 0.55);
+  }
+
+  .sq.last-move {
+    box-shadow: inset 0 0 0 3px rgba(245, 158, 11, 0.65);
+  }
+
+  .controls {
+    width: 100%;
+    max-width: 440px;
+    display: flex;
+    gap: 10px;
+    margin-top: 12px;
+  }
+
+  button {
+    cursor: pointer;
+    border: none;
+    border-radius: 10px;
+    padding: 10px 14px;
+    font-weight: 600;
+    font-size: 0.88rem;
+  }
+
+  .btn-secondary {
+    background: var(--panel-2);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.1);
+    flex: 1;
+  }
+
+  .btn-accent {
+    background: var(--accent);
+    color: #fff;
+    flex: 1;
+  }
+
+  .side-card {
+    background: var(--panel);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .side-card h2 {
+    font-size: 0.95rem;
+    color: var(--gold);
+  }
+
+  .clue-box {
+    background: var(--panel-2);
+    border-left: 3px solid var(--accent);
+    padding: 10px 12px;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    line-height: 1.45;
+    color: #d1d5db;
+  }
+
+  .moves-list {
+    background: var(--bg);
+    border-radius: 10px;
+    padding: 10px;
+    height: 170px;
+    overflow-y: auto;
+    font-size: 0.82rem;
+    color: var(--muted);
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+
+  /* Live Chat Modal */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.84);
+    backdrop-filter: blur(5px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    z-index: 999;
+  }
+
+  .modal-backdrop.open {
+    display: flex;
+  }
+
+  .wa-phone {
+    width: 100%;
+    max-width: 430px;
+    height: 85vh;
+    max-height: 720px;
+    background: var(--wa-bg);
+    border-radius: 20px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    border: 1px solid rgba(255,255,255,0.12);
+    box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+  }
+
+  .wa-header {
+    background: var(--wa-header);
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+  }
+
+  .wa-contact {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .wa-avatar {
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, #991b1b, #f59e0b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  .wa-contact h3 {
+    font-size: 0.94rem;
+    color: #e9edef;
+  }
+
+  .wa-contact span {
+    font-size: 0.72rem;
+    color: var(--wa-green);
+  }
+
+  .wa-close {
+    background: rgba(255,255,255,0.08);
+    color: #e9edef;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.8rem;
+  }
+
+  .room-bar {
+    background: #111b21;
+    padding: 8px 10px;
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+    flex-wrap: wrap;
+  }
+
+  .room-bar input {
+    background: #202c33;
+    border: 1px solid rgba(255,255,255,0.08);
+    color: #e9edef;
+    border-radius: 8px;
+    padding: 6px 9px;
+    font-size: 0.78rem;
+    outline: none;
+  }
+
+  .room-bar .nick-inp {
+    width: 85px;
+  }
+
+  .room-bar .code-inp {
+    width: 95px;
+    text-transform: uppercase;
+  }
+
+  .room-btn {
+    background: #2a3942;
+    color: #e9edef;
+    padding: 6px 10px;
+    border-radius: 8px;
+    font-size: 0.76rem;
+  }
+
+  .room-btn.join {
+    background: var(--wa-green);
+    color: #052019;
+    font-weight: 700;
+  }
+
+  .wa-messages {
+    flex: 1;
+    padding: 14px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    background-image: radial-gradient(rgba(255,255,255,0.04) 1px, transparent 0);
+    background-size: 18px 18px;
+  }
+
+  .enc-note {
+    align-self: center;
+    background: #182229;
+    color: #ffd166;
+    font-size: 0.72rem;
+    padding: 6px 10px;
+    border-radius: 8px;
+    text-align: center;
+    max-width: 92%;
+    margin-bottom: 4px;
+  }
+
+  .msg {
+    max-width: 80%;
+    padding: 8px 11px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+    line-height: 1.4;
+  }
+
+  .msg .sender {
+    display: block;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: #fca5a5;
+    margin-bottom: 2px;
+  }
+
+  .msg.in {
+    align-self: flex-start;
+    background: var(--wa-in);
+    color: #e9edef;
+    border-top-left-radius: 2px;
+  }
+
+  .msg.out {
+    align-self: flex-end;
+    background: var(--wa-out);
+    color: #e9edef;
+    border-top-right-radius: 2px;
+  }
+
+  .msg .time {
+    display: block;
+    font-size: 0.65rem;
+    color: rgba(255,255,255,0.62);
+    text-align: right;
+    margin-top: 3px;
+  }
+
+  .wa-input-bar {
+    background: var(--wa-header);
+    padding: 10px;
+    display: flex;
+    gap: 8px;
+  }
+
+  .wa-input-bar input {
+    flex: 1;
+    background: #2a3942;
+    border: none;
+    outline: none;
+    color: #e9edef;
+    padding: 10px 12px;
+    border-radius: 10px;
+    font-size: 0.88rem;
+  }
+
+  .wa-send {
+    background: var(--wa-green);
+    color: #06211a;
+    padding: 0 15px;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+</style>
+</head>
+<body>
+
+  <div class="header">
+    <div class="brand">
+      <h1>ASUR <span>//</span> CHESS</h1>
+      <p>Play the board. Enter a room. Chat live.</p>
+    </div>
+    <div class="badge" id="lockStatus">CHANNEL LOCKED</div>
+  </div>
+
+  <div class="game-wrap">
+    <div class="board-card">
+      <div class="status-bar">
+        <div class="turn-pill" id="turnText">Turn: White</div>
+        <div id="infoText" style="font-size:0.8rem; color:var(--muted);">Select a piece</div>
+      </div>
+
+      <div class="board" id="board"></div>
+
+      <div class="controls">
+        <button class="btn-secondary" onclick="resetGame()">Reset Board</button>
+        <button class="btn-accent" onclick="openChat()">Open Live Chat</button>
+      </div>
+    </div>
+
+    <div class="side-card">
+      <h2>Investigation Log</h2>
+      <div class="clue-box">
+        Make <strong>3 moves</strong> on the board (or tap <em>Open Live Chat</em>) and share the same <strong>Room Code</strong> with a friend.
+      </div>
+      <div class="moves-list" id="movesList">
+        <div>No moves recorded yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Live Chat Modal -->
+  <div class="modal-backdrop" id="chatModal">
+    <div class="wa-phone">
+      <div class="wa-header">
+        <div class="wa-contact">
+          <div class="wa-avatar">A</div>
+          <div>
+            <h3 id="chatTitle">LIVE ROOM // ASUR</h3>
+            <span id="connStatus">● ready • enter room code</span>
+          </div>
+        </div>
+        <button class="wa-close" onclick="closeChat()">✕ Close</button>
+      </div>
+
+      <div class="room-bar">
+        <input type="text" class="nick-inp" id="nickInput" value="Player1" maxlength="14" placeholder="Name">
+        <input type="text" class="code-inp" id="roomInput" value="ASUR01" maxlength="12" placeholder="Room">
+        <button class="room-btn join" onclick="joinRoom()">Connect</button>
+        <button class="room-btn" onclick="copyRoomInfo()">Copy</button>
+      </div>
+
+      <div class="wa-messages" id="waMessages">
+        <div class="enc-note" id="modeBanner">
+          Enter a Room Code (like ASUR01) and tap Connect. Add Firebase Realtime Database config in script for cross-device live chat.
+        </div>
+      </div>
+
+      <div class="wa-input-bar">
+        <input type="text" id="waInput" placeholder="Type a live message..." onkeydown="if(event.key==='Enter') sendLiveMessage()">
+        <button class="wa-send" onclick="sendLiveMessage()">Send</button>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // =========================================================================
+  // OPTIONAL: Apne Firebase Realtime Database ka URL yahan paste karo
+  // taaki alag-alag phones/internet par real-time live chat chale.
+  // Agar khaali chhodoge, toh same-browser / local sync mode chalega.
+  // =========================================================================
+  const FIREBASE_DB_URL = ""; // Example: "https://your-project-default-rtdb.firebaseio.com"
+
+  const clientId = "u_" + Math.random().toString(36).slice(2, 9);
+  let activeRoom = "ASUR01";
+  let seenMessageIds = new Set();
+  let pollTimer = null;
+  let bcChannel = null;
+
+  const UNICODE = {
+    wK: "♔", wQ: "♕", wR: "♖", wB: "♗", wN: "♘", wP: "♙",
+    bK: "♚", bQ: "♛", bR: "♜", bB: "♝", bN: "♞", bP: "♟"
+  };
+
+  const START_BOARD = [
+    ["bR","bN","bB","bQ","bK","bB","bN","bR"],
+    ["bP","bP","bP","bP","bP","bP","bP","bP"],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    [null,null,null,null,null,null,null,null],
+    ["wP","wP","wP","wP","wP","wP","wP","wP"],
+    ["wR","wN","wB","wQ","wK","wB","wN","wR"]
+  ];
+
+  let board = [], turn = "w", selected = null, validMoves = [], moveHistory = [], lastMove = null, unlocked = false;
+
+  function cloneBoard(src) { return src.map(row => [...row]); }
+
+  function resetGame() {
+    board = cloneBoard(START_BOARD);
+    turn = "w"; selected = null; validMoves = []; moveHistory = []; lastMove = null; unlocked = false;
+    const badge = document.getElementById("lockStatus");
+    badge.textContent = "CHANNEL LOCKED";
+    badge.classList.remove("unlocked");
+    document.getElementById("infoText").textContent = "Select a piece";
+    renderBoard();
+    renderMoves();
+  }
+
+  function inBounds(r, c) { return r >= 0 && r < 8 && c >= 0 && c < 8; }
+
+  function getPieceMoves(r, c, state = board) {
+    const piece = state[r][c];
+    if (!piece) return [];
+    const color = piece[0], type = piece[1], enemy = color === "w" ? "b" : "w", moves = [];
+    const addSlide = (dirs) => {
+      for (const [dr, dc] of dirs) {
+        let nr = r + dr, nc = c + dc;
+        while (inBounds(nr, nc)) {
+          if (!state[nr][nc]) moves.push([nr, nc]);
+          else { if (state[nr][nc][0] === enemy) moves.push([nr, nc]); break; }
+          nr += dr; nc += dc;
+        }
+      }
+    };
+    if (type === "P") {
+      const dir = color === "w" ? -1 : 1, startRow = color === "w" ? 6 : 1;
+      if (inBounds(r + dir, c) && !state[r + dir][c]) {
+        moves.push([r + dir, c]);
+        if (r === startRow && !state[r + dir * 2][c]) moves.push([r + dir * 2, c]);
+      }
+      for (const dc of [-1, 1]) {
+        const nr = r + dir, nc = c + dc;
+        if (inBounds(nr, nc) && state[nr][nc] && state[nr][nc][0] === enemy) moves.push([nr, nc]);
+      }
+    } else if (type === "N") {
+      for (const [dr, dc] of [[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]]) {
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && (!state[nr][nc] || state[nr][nc][0] === enemy)) moves.push([nr, nc]);
+      }
+    } else if (type === "B") addSlide([[-1,-1],[-1,1],[1,-1],[1,1]]);
+    else if (type === "R") addSlide([[-1,0],[1,0],[0,-1],[0,1]]);
+    else if (type === "Q") addSlide([[-1,-1],[-1,1],[1,-1],[1,1],[-1,0],[1,0],[0,-1],[0,1]]);
+    else if (type === "K") {
+      for (let dr = -1; dr <= 1; dr++) for (let dc = -1; dc <= 1; dc++) {
+        if (!dr && !dc) continue;
+        const nr = r + dr, nc = c + dc;
+        if (inBounds(nr, nc) && (!state[nr][nc] || state[nr][nc][0] === enemy)) moves.push([nr, nc]);
+      }
+    }
+    return moves;
+  }
+
+  function toAlgebraic(r, c) { return `${"abcdefgh"[c]}${8 - r}`; }
+
+  function handleSquareClick(r, c) {
+    const clickedPiece = board[r][c];
+    if (selected) {
+      if (validMoves.some(([vr, vc]) => vr === r && vc === c)) {
+        const [sr, sc] = selected, movingPiece = board[sr][sc];
+        const moveText = `${UNICODE[movingPiece]} ${toAlgebraic(sr, sc)} → ${toAlgebraic(r, c)}`;
+        board[r][c] = movingPiece; board[sr][sc] = null;
+        if (movingPiece === "wP" && r === 0) board[r][c] = "wQ";
+        if (movingPiece === "bP" && r === 7) board[r][c] = "bQ";
+        lastMove = { from: [sr, sc], to: [r, c] };
+        moveHistory.push(moveText);
+        selected = null; validMoves = [];
+        turn = turn === "w" ? "b" : "w";
+        checkSecretTrigger();
+        renderBoard(); renderMoves();
+        return;
+      }
+    }
+    if (clickedPiece && clickedPiece[0] === turn) {
+      selected = [r, c];
+      validMoves = getPieceMoves(r, c);
+      document.getElementById("infoText").textContent = `Selected ${toAlgebraic(r, c)}`;
+    } else {
+      selected = null; validMoves = [];
+      document.getElementById("infoText").textContent = "Select a piece";
+    }
+    renderBoard();
+  }
+
+  function checkSecretTrigger() {
+    if (!unlocked && moveHistory.length >= 3) {
+      unlocked = true;
+      const badge = document.getElementById("lockStatus");
+      badge.textContent = "CHANNEL UNLOCKED";
+      badge.classList.add("unlocked");
+      document.getElementById("infoText").textContent = "Live channel unlocked!";
+      setTimeout(openChat, 350);
+    }
+  }
+
+  function renderBoard() {
+    const boardEl = document.getElementById("board");
+    boardEl.innerHTML = "";
+    document.getElementById("turnText").textContent = `Turn: ${turn === "w" ? "White" : "Black"}`;
+    for (let r = 0; r < 8; r++) {
+      for (let c = 0; c < 8; c++) {
+        const sq = document.createElement("div");
+        sq.className = `sq ${(r + c) % 2 === 0 ? "light" : "dark"}`;
+        if (selected && selected[0] === r && selected[1] === c) sq.classList.add("selected");
+        if (validMoves.some(([vr, vc]) => vr === r && vc === c)) sq.classList.add("valid");
+        if (lastMove && ((lastMove.from[0] === r && lastMove.from[1] === c) || (lastMove.to[0] === r && lastMove.to[1] === c))) {
+          sq.classList.add("last-move");
+        }
+        if (board[r][c]) sq.textContent = UNICODE[board[r][c]];
+        sq.onclick = () => handleSquareClick(r, c);
+        boardEl.appendChild(sq);
+      }
+    }
+  }
+
+  function renderMoves() {
+    const listEl = document.getElementById("movesList");
+    if (!moveHistory.length) { listEl.innerHTML = "<div>No moves recorded yet.</div>"; return; }
+    listEl.innerHTML = moveHistory.map((m, i) => `<div><strong>${i + 1}.</strong> ${m}</div>`).join("");
+    listEl.scrollTop = listEl.scrollHeight;
+  }
+
+  function openChat() {
+    document.getElementById("chatModal").classList.add("open");
+    joinRoom();
+  }
+
+  function closeChat() {
+    document.getElementById("chatModal").classList.remove("open");
+  }
+
+  function getTimeNow() {
+    return new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+  }
+
+  function appendChatBubble(msg) {
+    if (!msg || !msg.id || seenMessageIds.has(msg.id)) return;
+    seenMessageIds.add(msg.id);
+
+    const container = document.getElementById("waMessages");
+    const isMine = msg.senderId === clientId;
+    const bubble = document.createElement("div");
+    bubble.className = `msg ${isMine ? "out" : "in"}`;
+    bubble.innerHTML = `
+      ${!isMine ? `<span class="sender">${escapeHtml(msg.senderName || "Player")}</span>` : ""}
+      ${escapeHtml(msg.text)}
+      <span class="time">${escapeHtml(msg.time || getTimeNow())}${isMine ? " ✓✓" : ""}</span>
+    `;
+    container.appendChild(bubble);
+    container.scrollTop = container.scrollHeight;
+  }
+
+  function setupLocalSync(roomCode) {
+    if (bcChannel) bcChannel.close();
+    if ("BroadcastChannel" in window) {
+      bcChannel = new BroadcastChannel("asur_live_" + roomCode);
+      bcChannel.onmessage = (ev) => appendChatBubble(ev.data);
+    }
+    window.addEventListener("storage", (ev) => {
+      if (ev.key === "asur_msgs_" + roomCode && ev.newValue) {
+        try {
+          const list = JSON.parse(ev.newValue);
+          list.forEach(appendChatBubble);
+        } catch (e) {}
+      }
+    });
+    const saved = JSON.parse(localStorage.getItem("asur_msgs_" + roomCode) || "[]");
+    saved.forEach(appendChatBubble);
+  }
+
+  async function pollFirebase(roomCode) {
+    if (!FIREBASE_DB_URL) return;
+    try {
+      const cleanUrl = FIREBASE_DB_URL.replace(/\/+$/, "");
+      const res = await fetch(`${cleanUrl}/rooms/${encodeURIComponent(roomCode)}/messages.json`);
+      if (!res.ok) return;
+      const data = await res.json();
+      if (!data) return;
+      Object.values(data).forEach(appendChatBubble);
+      document.getElementById("connStatus").textContent = `● live sync • room ${roomCode}`;
+    } catch (e) {
+      document.getElementById("connStatus").textContent = "● local mode • check DB URL";
+    }
+  }
+
+  function joinRoom() {
+    const code = (document.getElementById("roomInput").value || "ASUR01").trim().toUpperCase();
+    activeRoom = code;
+    seenMessageIds = new Set();
+
+    const container = docu
